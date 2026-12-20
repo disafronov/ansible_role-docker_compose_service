@@ -13,8 +13,8 @@ Environment="TERM=dumb"
 
 WorkingDirectory=/opt/docker-compose_{{ item.key }}
 
-ExecStart=/usr/bin/sh -c 'docker compose --env-file .env up --remove-orphans -d'
-ExecStop=/usr/bin/sh -c 'docker compose down; docker compose rm -sf'
+ExecStart=/usr/bin/docker compose up --remove-orphans --force-recreate -d
+ExecStop=/usr/bin/docker compose down
 
 [Install]
 WantedBy=multi-user.target
