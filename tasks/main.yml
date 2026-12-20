@@ -17,7 +17,6 @@
       - item.value is mapping
       - item.value.external | default(false) is boolean
       - not (item.value.external | default(false)) or item.value.compose is not defined
-      - not (item.value.external | default(false)) or item.value.files is not defined
       - (item.value.external | default(false)) or item.value.compose is defined
       - (item.value.external | default(false)) or item.value.compose is string
       - (item.value.external | default(false)) or item.value.compose | trim | length > 0
@@ -81,7 +80,6 @@
   no_log: true
 
 - name: Collect Docker compose additional files
-  when: not (item.value.external | default(false))
   with_dict: "{{ docker_compose_service | default({}, true) }}"
   ansible.builtin.set_fact:
     docker_compose_service_files_list: "{{ docker_compose_service_files_list + [{'key': item.key, 'files': (item.value.files | default({}) | dict2items)}] }}"
