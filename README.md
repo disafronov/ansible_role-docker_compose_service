@@ -44,12 +44,28 @@ docker_compose_service:
     external: true
 ```
 
-The optional boolean `external` defaults to `false`. When true, both
-`compose` and `files` must be absent. The working directory
-`/opt/docker-compose_<name>` must already exist; the role neither creates
-nor modifies it or its contents. Systemd unit management is unchanged:
-a changed unit triggers the usual enabled/restart operation. Changes to
-externally managed files are not tracked by the role.
+The optional boolean `external` defaults to `false`. When true, `compose`
+must be absent and the working directory `/opt/docker-compose_<name>`
+must already exist. The role does not create the working directory or
+manage the main Compose definition. Optional `files` work in either mode,
+including creation of their parent directories. For example:
+
+```yaml
+docker_compose_service:
+  external_example:
+    external: true
+    files:
+      .env:
+        content: |
+          TZ=Asia/Yerevan
+```
+
+Without `files`, the external project is left untouched. With `files`,
+the role manages only the declared additional files and their parent
+directories; the same path restrictions apply. The external update
+mechanism must preserve these files. Systemd unit management is unchanged:
+a changed unit or declared file triggers the usual enabled/restart
+operation. Changes to externally managed files are not tracked by the role.
 
 Changing the unit, Compose definition, or any additional file triggers a
 restart of the affected systemd service. Before starting, the unit validates
