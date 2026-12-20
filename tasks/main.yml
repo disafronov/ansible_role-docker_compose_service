@@ -14,6 +14,18 @@
   ansible.builtin.assert:
     that:
       - "' ' not in item.key"
+      - item.value is mapping
+      - item.value.compose is defined
+      - item.value.compose is string
+      - item.value.compose | trim | length > 0
+      - item.value.env is not defined
+      - item.value.files | default({}) is mapping
+      - (item.value.files | default({})).keys() | select('match', '^/') | list | length == 0
+      - (item.value.files | default({})).keys() | select('search', '(^|/)([.]|[.][.]|)(/|$)') | list | length == 0
+      - (item.value.files | default({})).keys() | map('regex_replace', '/.*$', '') | intersect(['compose.yaml', 'compose.yml', 'docker-compose.yaml', 'docker-compose.yml']) | length == 0
+      - (item.value.files | default({})).values() | select('mapping') | list | length == (item.value.files | default({})) | length
+      - (item.value.files | default({})).values() | selectattr('content', 'defined') | list | length == (item.value.files | default({})) | length
+      - (item.value.files | default({})).values() | selectattr('content', 'string') | list | length == (item.value.files | default({})) | length
   no_log: true
 
 - name: Create Docker compose service
@@ -45,19 +57,41 @@
     group: root
   no_log: true
 
-- name: Create Docker compose env
-  when:
-    - item.value.compose is defined
-    - item.value.compose != None
-    - item.value.compose | length > 0
-  with_dict: "{{ docker_compose_service }}"
-  ansible.builtin.template:
-    src: docker-compose.env.j2
-    dest: "/opt/docker-compose_{{ item.key }}/.env"
+- name: Initialize Docker compose additional files
+  ansible.builtin.set_fact:
+    docker_compose_service_files_list: []
+  no_log: true
+
+- name: Collect Docker compose additional files
+  with_dict: "{{ docker_compose_service | default({}, true) }}"
+  ansible.builtin.set_fact:
+    docker_compose_service_files_list: "{{ docker_compose_service_files_list + [{'key': item.key, 'files': (item.value.files | default({}) | dict2items)}] }}"
+  no_log: true
+
+- name: Create Docker compose additional file directories
+  with_subelements:
+    - "{{ docker_compose_service_files_list }}"
+    - files
+  when: "'/' in item.1.key"
+  ansible.builtin.file:
+    path: "/opt/docker-compose_{{ item.0.key }}/{{ item.1.key | dirname }}"
+    state: directory
+    mode: "0755"
     owner: root
     group: root
-    mode: "0644"
-  register: docker_compose_service_env
+  no_log: true
+
+- name: Create Docker compose additional files
+  with_subelements:
+    - "{{ docker_compose_service_files_list }}"
+    - files
+  ansible.builtin.copy:
+    content: "{{ item.1.value.content }}"
+    dest: "/opt/docker-compose_{{ item.0.key }}/{{ item.1.key }}"
+    owner: "{{ item.1.value.owner | default('root') }}"
+    group: "{{ item.1.value.group | default('root') }}"
+    mode: "{{ item.1.value.mode | default('0600') }}"
+  register: docker_compose_service_files
   no_log: true
 
 - name: Create Docker compose file
@@ -66,9 +100,9 @@
     - item.value.compose != None
     - item.value.compose | length > 0
   with_dict: "{{ docker_compose_service }}"
-  ansible.builtin.template:
-    src: docker-compose.j2
-    dest: "/opt/docker-compose_{{ item.key }}/docker-compose.yml"
+  ansible.builtin.copy:
+    content: "{{ item.value.compose }}"
+    dest: "/opt/docker-compose_{{ item.key }}/compose.yaml"
     owner: root
     group: root
     mode: "0644"
@@ -80,7 +114,7 @@
     - docker_compose_service is defined
     - docker_compose_service != None
     - docker_compose_service | length > 0
-  with_items: "{{ (docker_compose_service_service.results + docker_compose_service_env.results + docker_compose_service_compose.results) | selectattr('changed', 'equalto', true) | map(attribute='item.key') | list | unique }}"
+  with_items: "{{ ((docker_compose_service_service.results + docker_compose_service_compose.results) | selectattr('changed', 'equalto', true) | map(attribute='item.key') | list + (docker_compose_service_files.results | selectattr('changed', 'equalto', true) | map(attribute='item.0.key') | list)) | unique }}"
   ansible.builtin.systemd:
     state: restarted
     enabled: true
