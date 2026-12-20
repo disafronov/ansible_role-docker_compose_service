@@ -34,13 +34,12 @@
   no_log: true
 
 - name: Check external Docker compose working directories
-  with_dict: "{{ docker_compose_service | default({}, true) }}"
-  when: item.value.external | default(false)
+  with_items: "{{ (docker_compose_service | default({}, true)).keys() | list }}"
+  when: docker_compose_service[item].external | default(false)
   ansible.builtin.stat:
-    path: "/opt/docker-compose_{{ item.key }}"
+    path: "/opt/docker-compose_{{ item }}"
     follow: true
   register: docker_compose_service_external_directories
-  no_log: true
 
 - name: Require external Docker compose working directories
   with_items: "{{ docker_compose_service_external_directories.results }}"
@@ -49,8 +48,7 @@
     that:
       - item.stat.exists
       - item.stat.isdir | default(false)
-    fail_msg: "External Docker compose working directory /opt/docker-compose_{{ item.item.key }} must already exist"
-  no_log: true
+    fail_msg: "External Docker compose working directory /opt/docker-compose_{{ item.item }} must already exist as a directory"
 
 - name: Create Docker compose service
   with_dict: "{{ docker_compose_service }}"
