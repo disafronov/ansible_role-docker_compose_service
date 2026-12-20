@@ -29,7 +29,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          CONFIG__MODEL: ${{ vars.PR_AGENT_MODEL || 'opencode_go/subq-savant-1.4-free' }}
+          CONFIG__MODEL: ${{ vars.PR_AGENT_MODEL || 'opencode_go/deepseek-v4.1-flash' }}
           CONFIG__FALLBACK_MODELS: ${{ vars.PR_AGENT_FALLBACK_MODELS || '[]' }}
           CONFIG__CUSTOM_MODEL_MAX_TOKENS: ${{ vars.PR_AGENT_CUSTOM_MODEL_MAX_TOKENS || '0' }}
           CONFIG__AI_TIMEOUT: ${{ vars.PR_AGENT_AI_TIMEOUT || '120' }}
