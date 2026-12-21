@@ -10,7 +10,7 @@
     - docker_compose_service is defined
     - docker_compose_service != None
     - docker_compose_service | length > 0
-  with_dict: "{{ docker_compose_service }}"
+  with_dict: "{{ docker_compose_service | default({}, true) }}"
   ansible.builtin.assert:
     that:
       - "' ' not in item.key"
@@ -51,7 +51,7 @@
     fail_msg: "External Docker compose working directory /opt/docker-compose_{{ item.item }} must already exist as a directory"
 
 - name: Create Docker compose service
-  with_dict: "{{ docker_compose_service }}"
+  with_dict: "{{ docker_compose_service | default({}, true) }}"
   ansible.builtin.template:
     src: docker-compose.service.j2
     dest: "/etc/systemd/system/docker-compose_{{ item.key }}.service"
@@ -63,7 +63,7 @@
 
 - name: Create Docker compose service working directory
   when: not (item.value.external | default(false))
-  with_dict: "{{ docker_compose_service }}"
+  with_dict: "{{ docker_compose_service | default({}, true) }}"
   ansible.builtin.file:
     path: "/opt/docker-compose_{{ item.key }}"
     state: directory
@@ -111,7 +111,7 @@
 
 - name: Create Docker compose file
   when: not (item.value.external | default(false))
-  with_dict: "{{ docker_compose_service }}"
+  with_dict: "{{ docker_compose_service | default({}, true) }}"
   ansible.builtin.copy:
     content: "{{ item.value.compose }}"
     dest: "/opt/docker-compose_{{ item.key }}/compose.yaml"
